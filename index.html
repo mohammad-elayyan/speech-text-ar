@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar">
+  <head>
+    <meta charset="UTF-8" />
+    <title>تدريب على القراءة</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        direction: rtl;
+        padding: 20px;
+      }
+      #sentence {
+        font-size: 24px;
+        margin-bottom: 20px;
+      }
+      #feedback {
+        font-size: 20px;
+        margin-top: 20px;
+        color: green;
+      }
+      button {
+        padding: 10px 20px;
+        font-size: 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>تدريب على القراءة</h1>
+    <div id="sentence">اللغة العربية هي لغة القرآن الكريم</div>
+    <button id="readBtn">ابدأ القراءة</button>
+    <p id="feedback">اضغط على الزر واقرأ الجملة بصوت عالٍ</p>
+
+    <script>
+      const targetSentence = "اللغة العربية هي لغة القرآن الكريم";
+      const readBtn = document.getElementById("readBtn");
+      const feedback = document.getElementById("feedback");
+
+      const SpeechRecognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if (!SpeechRecognition) {
+        alert("متصفحك لا يدعم التعرف على الصوت.");
+      } else {
+        const recognition = new SpeechRecognition();
+        recognition.lang = "ar-SA"; // Arabic (Saudi) — works well for MSA
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        readBtn.addEventListener("click", () => {
+          feedback.textContent = "جارٍ الاستماع... اقرأ الآن";
+          feedback.style.color = "black";
+          recognition.start();
+        });
+
+        recognition.onresult = (event) => {
+          const spoken = event.results[0][0].transcript.trim();
+          console.log("User said:", spoken);
+
+          // Normalize both strings (remove diacritics, spaces, punctuation)
+          const normalize = (text) => {
+            return text
+              .replace(/[ًٌٍَُِّْ]/g, "") // إزالة التشكيل
+              .replace(/[أإآ]/g, "ا") // توحيد الهمزات
+              .replace(/ى/g, "ي") // توحيد الألف المقصورة
+              .replace(/ة/g, "ه") // (اختياري) توحيد التاء المربوطة
+              .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()؟]/g, "") // إزالة علامات الترقيم
+              .replace(/\s+/g, "") // إزالة المسافات
+              .toLowerCase()
+              .trim();
+          };
+
+          const normalizedTarget = normalize(targetSentence);
+          const normalizedSpoken = normalize(spoken);
+
+          if (normalizedTarget === normalizedSpoken) {
+            feedback.textContent = "✅ ممتاز! قرأت الجملة بشكل صحيح.";
+            feedback.style.color = "green";
+          } else {
+            feedback.textContent = "❌ حاول مرة أخرى. ما سمعته: " + spoken;
+            feedback.style.color = "red";
+          }
+        };
+
+        recognition.onerror = (event) => {
+          feedback.textContent = "حدث خطأ: " + event.error;
+          feedback.style.color = "red";
+        };
+      }
+    </script>
+  </body>
+</html>
